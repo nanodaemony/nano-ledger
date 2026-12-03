@@ -1,0 +1,15 @@
+{
+  "name": "nano-ledger",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.5.0" },
+  "scripts": {
+    "start": "node server/app.mjs",
+    "dev": "LEDGER_DEMO=1 LEDGER_PASSWORD=nano-ledger node server/app.mjs",
+    "validate": "node scripts/validate-design.mjs && node --check server/app.mjs && node --check public/app.js",
+    "test:api": "node scripts/test-api.mjs",
+    "test:e2e": "python3 scripts/test-e2e.py",
+    "set-password": "node scripts/set-password.mjs"
+  }
+}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Nano Ledger · 页面总览</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f3f4f6;color:#111827;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    header{position:sticky;top:0;z-index:2;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid #e5e7eb;padding:18px 24px}
+    h1{margin:0;font-size:22px}p{margin:6px 0 0;color:#6b7280}
+    main{padding:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:24px}
+    .card{background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:14px;box-shadow:0 8px 24px rgba(15,23,42,.06)}
+    .card h2{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;font-size:16px}
+    .card h2 a{font-size:12px;color:#2563eb;text-decoration:none}
+    iframe{display:block;width:390px;max-width:100%;height:760px;margin:auto;border:0;border-radius:28px;box-shadow:inset 0 0 0 1px #e5e7eb;background:#fff}
+    @media (max-width:480px){header{padding:14px}main{padding:14px;grid-template-columns:1fr}.card{padding:10px}iframe{height:700px}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Nano Ledger 原型页面总览</h1>
+    <p>每个 iframe 都是同一份可交互原型的指定入口；也可以点击标题打开完整页面。</p>
+  </header>
+  <main id="grid"></main>
+  <script>
+    const screens = [
+      ['login','登录页'], ['home','首页 / 当月概览'], ['add','新增记账'], ['list','流水列表'],
+      ['stats','月度统计'], ['categories','分类管理'], ['me','我的 / 设置']
+    ];
+    document.getElementById('grid').innerHTML = screens.map(([id,name]) => `
+      <section class="card">
+        <h2>${name}<a href="index.html?screen=${id}" target="_blank" rel="noopener">单独打开</a></h2>
+        <iframe src="index.html?screen=${id}" title="${name}"></iframe>
+      </section>`).join('');
+  </script>
+</body>
+</html>

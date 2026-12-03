@@ -1,0 +1,172 @@
+<!doctype html><html><head><meta charset="utf-8"><title>selftest</title>
+<style>body{font:13px/1.6 -apple-system,monospace;margin:0}iframe{width:390px;height:844px;border:1px solid #ccc;float:right}</style>
+</head><body>
+<pre id="out">running…</pre>
+<script>
+const out = document.getElementById('out');
+const lines = [];
+const log = (s) => { lines.push(s); out.textContent = lines.join('\n'); };
+const check = (name, cond, extra) => log((cond ? 'PASS  ' : 'FAIL  ') + name + (extra !== undefined ? '  → ' + extra : ''));
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+(async function () {
+  // 每个测试都用干净数据启动，避免上一次运行污染结果。
+  localStorage.removeItem('nano-ledger-prototype-v1');
+  const f = document.createElement('iframe');
+  f.src = 'index.html?screen=add';
+  document.body.appendChild(f);
+  await new Promise(r => f.onload = r);
+  const D = f.contentDocument, W = f.contentWindow;
+  const $ = (s) => D.querySelector(s);
+  const $$ = (s) => [...D.querySelectorAll(s)];
+  const txt = (s) => { const e = $(s); return e ? e.textContent.trim() : 'NO_EL'; };
+  const clickText = (s, t) => { const e = $$(s).find(x => x.textContent.includes(t)); if (!e) return false; e.click(); return true; };
+  await sleep(400);
+
+  // ---------- 1. 记账基础路径 ----------
+  for (const k of ['3', '6', '.', '5', '0']) $('[data-k="' + k + '"]').click();
+  check('金额输入 36.50', txt('#add-amount') === '36.50', txt('#add-amount'));
+  check('未选小类时提示兜底', txt('#add-hint').includes('其他餐饮'), txt('#add-hint'));
+  check('默认大类=食品餐饮', txt('#add-picked').includes('食品餐饮'), txt('#add-picked'));
+  check('保存按钮可用', $('#btn-save').disabled === false);
+
+  check('切换大类到休闲娱乐', clickText('.pill', '休闲娱乐'));
+  check('选中电影演出', clickText('.cat-cell', '电影演'));
+  $('#add-note').value = '万达影城';
+  $('#add-note').dispatchEvent(new W.Event('input', { bubbles: true }));
+  $('#btn-save').click();
+  await sleep(300);
+  check('保存后回首页', $('#screen-home').classList.contains('active'));
+  check('本月支出 7495.30 + 36.50 = 7531.80', txt('#home-expense') === '7,531.80', txt('#home-expense'));
+  check('今日支出 226 + 36.5 = 262.50', txt('#home-today-exp') === '¥262.50', txt('#home-today-exp'));
+
+  // ---------- 2. 流水页 ----------
+  $('[data-tab="list"]').click(); await sleep(200);
+  const rowsText = txt('#list-body');
+  check('流水包含休闲娱乐 36.50', rowsText.includes('休闲娱乐') && rowsText.includes('36.50'), rowsText.slice(0, 100));
+  check('流水包含备注万达影城', rowsText.includes('万达影城'), rowsText.slice(0, 100));
+  check('当日汇总包含 262.50', txt('#list-body .tx-date .sum').includes('262.50'), txt('#list-body .tx-date .sum'));
+
+  // ---------- 3. 统计页联动 ----------
+  $('[data-tab="stats"]').click(); await sleep(200);
+  check('统计支出同步 7,531.80', txt('#stats-exp') === '¥7,531.80', txt('#stats-exp'));
+  check('环图中心总额', txt('#stats-donut .center').includes('7,532'), txt('#stats-donut .center'));
+  check('排行条目 > 0', $$('#stats-rank .rank-row').length > 0, $$('#stats-rank .rank-row').length);
+  $$('#stats-rank .rank-row')[0].click(); await sleep(200);
+  check('下钻抽屉打开', $('#sheet').classList.contains('show'), txt('#sheet-title'));
+  $('#overlay').click(); await sleep(150);
+
+  // ---------- 4. 记账页内联新增小类，金额和备注不清空 ----------
+  $('[data-act="add"]').click(); await sleep(200);
+  $('[data-k="8"]').click(); $('[data-k="9"]').click();
+  $('#add-note').value = '演唱会';
+  $('#add-note').dispatchEvent(new W.Event('input', { bubbles: true }));
+  $('[data-act="add-sub-inline"]').click(); await sleep(150);
+  check('新增小类抽屉打开', $('#sheet').classList.contains('show') && !!$('#new-sub-name'), txt('#sheet-title'));
+  $('#new-sub-name').value = '演出票务';
+  $('#save-new-sub').click(); await sleep(250);
+  check('新增小类出现在宫格', txt('#add-grid').includes('演出票务'), txt('#add-grid').replace(/\s+/g, ' ').slice(0, 80));
+  check('新增小类自动选中', txt('#add-picked').includes('演出票务'), txt('#add-picked'));
+  check('金额未被清空(89)', txt('#add-amount') === '89', txt('#add-amount'));
+  check('备注未被清空', $('#add-note').value === '演唱会', $('#add-note').value);
+
+  // ---------- 5. 任意日期时间 ----------
+  $('[data-act="pick-date"]').click(); await sleep(150);
+  check('日期抽屉包含自定义日期 input', !!$('#dt-date'));
+  check('日期抽屉包含自定义时间 input', !!$('#dt-time'));
+  $('#dt-date').value = '2026-12-05';
+  $('#dt-time').value = '09:45';
+  $('#dt-save').click(); await sleep(180);
+  check('日期显示为 12月5日 09:45', txt('#add-date').includes('12月5日') && txt('#add-date').includes('09:45'), txt('#add-date'));
+  $('#btn-save').click(); await sleep(280);
+  check('自定义日期流水保存成功', $('#screen-home').classList.contains('active'));
+
+  // ---------- 6. 编辑 / 删除 ----------
+  $('[data-tab="list"]').click(); await sleep(200);
+  $('#list-search').value = '演唱会';
+  $('#list-search').dispatchEvent(new W.Event('input', { bubbles: true }));
+  await sleep(150);
+  $('#list-body .tx').click(); await sleep(200);
+  check('编辑页回填金额 89', ['89', '89.00'].includes(txt('#add-amount')), txt('#add-amount'));
+  check('编辑页回填备注', $('#add-note').value === '演唱会', $('#add-note').value);
+  check('删除按钮可见', $('#add-del-btn').style.visibility === 'visible');
+  $('#add-del-btn').click(); await sleep(180);
+  check('删除确认弹窗', $('#dialog').classList.contains('show'));
+  $('#dialog-ok').click(); await sleep(280);
+  check('删除后回到流水页', $('#screen-list').classList.contains('active'));
+
+  // ---------- 7. 分类管理：新增小类 ----------
+  $('[data-tab="me"]').click(); await sleep(150);
+  $('[data-act="go-categories"]').click(); await sleep(250);
+  check('支出大类 9 个', $$('.cat-card').length === 9, $$('.cat-card').length);
+  $$('[data-act="add-sub"]')[0].click(); await sleep(150);
+  D.querySelector('.add-cat-row[data-add-row] input').value = '测试小类';
+  D.querySelector('[data-act="save-sub"]').click(); await sleep(250);
+  check('分类管理页新增小类成功', txt('.cat-card').includes('测试小类'));
+
+  // ---------- 8. 分类管理：编辑图标和颜色 ----------
+  $$('[data-act="cat-menu"]')[0].click(); await sleep(180);
+  check('大类菜单包含样式编辑', !!D.querySelector('[data-sheet="style"]'));
+  D.querySelector('[data-sheet="style"]').click(); await sleep(150);
+  const iconButtons = $$('#style-icons button');
+  const colorButtons = $$('#style-colors button');
+  check('样式编辑提供图标候选', iconButtons.length >= 8, iconButtons.length);
+  check('样式编辑提供颜色候选', colorButtons.length >= 8, colorButtons.length);
+  iconButtons[1].click(); colorButtons[2].click();
+  $('#style-save').click(); await sleep(220);
+  const firstCardIcon = $('.cat-card .cat-card-head .ico').textContent.trim();
+  const firstCardColor = $('.cat-card .cat-card-head .ico').style.background;
+  check('大类图标和颜色保存', firstCardIcon.length > 0 && firstCardColor.length > 0, firstCardIcon + '/' + firstCardColor);
+
+  // ---------- 9. 分类管理：排序 ----------
+  const beforeFirst = txt('.cat-card .nm').split('\n')[0];
+  $$('[data-act="cat-menu"]')[0].click(); await sleep(150);
+  check('大类菜单包含下移', !!D.querySelector('[data-sheet="move-down"]'));
+  D.querySelector('[data-sheet="move-down"]').click(); await sleep(220);
+  const afterFirst = txt('.cat-card .nm').split('\n')[0];
+  check('大类下移后顺序变化', beforeFirst !== afterFirst, beforeFirst + '→' + afterFirst);
+
+  // ---------- 10. 分类管理：大类归档与恢复 ----------
+  $$('[data-act="cat-menu"]')[0].click(); await sleep(150);
+  check('大类菜单包含归档', !!D.querySelector('[data-sheet="archive"]'));
+  D.querySelector('[data-sheet="archive"]').click(); await sleep(220);
+  check('大类归档后有归档标识', $('.cat-card').classList.contains('arch') || txt('.cat-card').includes('已归档'));
+  $$('[data-act="cat-menu"]')[0].click(); await sleep(150);
+  D.querySelector('[data-sheet="archive"]').click(); await sleep(220);
+  check('大类可以恢复', !$('.cat-card').classList.contains('arch'));
+
+  // ---------- 11. 小类删除保护 ----------
+  $$('[data-act="sub-menu"]')[0].click(); await sleep(200);
+  check('小类操作抽屉', $('#sheet').classList.contains('show'), txt('#sheet-title'));
+  $('#overlay').click(); await sleep(150);
+
+  // ---------- 12. 设置页：修改密码与导出入口 ----------
+  $('[data-tab="me"]').click(); await sleep(150);
+  $('[data-act="password"]').click(); await sleep(150);
+  check('修改密码抽屉打开', $('#sheet').classList.contains('show') && !!$('#pw-new'), txt('#sheet-title'));
+  $('#pw-new').value = 'new-password-123';
+  $('#pw-confirm').value = 'new-password-123';
+  $('#pw-save').click(); await sleep(180);
+  check('修改密码后提示', txt('#toast').includes('密码'), txt('#toast'));
+  $('[data-act="export"]').click(); await sleep(150);
+  check('导出 CSV 抽屉打开', $('#sheet').classList.contains('show') && txt('#sheet-title').includes('导出'), txt('#sheet-title'));
+  $('#overlay').click(); await sleep(120);
+
+  // ---------- 13. 月份切换与空月份 ----------
+  $('[data-tab="stats"]').click(); await sleep(150);
+  $('[data-act="prev-month"]').click(); await sleep(200);
+  check('切到 2026年11月', txt('#stats-month') === '2026年11月', txt('#stats-month'));
+  check('11月支出 6,002.40', txt('#stats-exp') === '¥6,002.40', txt('#stats-exp'));
+  check('11月收入 8,800.00', txt('#stats-inc') === '¥8,800.00', txt('#stats-inc'));
+  $('[data-act="next-month"]').click(); await sleep(100);
+  $('[data-act="next-month"]').click(); await sleep(200);
+  check('2027-01 空状态', txt('#stats-rank').includes('暂无') || txt('#stats-rank') === '', txt('#stats-rank').slice(0, 20));
+
+  const fails = lines.filter(l => l.startsWith('FAIL'));
+  const passCount = lines.filter(l => l.startsWith('PASS')).length;
+  log('\n== ' + passCount + ' passed, ' + fails.length + ' failed ==');
+  document.title = fails.length ? 'SELFTEST-FAIL' : 'SELFTEST-PASS';
+  document.body.setAttribute('data-done', '1');
+})().catch(e => { log('THROWN: ' + e.message + '\n' + e.stack); document.title = 'SELFTEST-THROW'; document.body.setAttribute('data-done', '1'); });
+</script>
+</body></html>

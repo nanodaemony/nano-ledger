@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e7c66">
+<title>Nano Ledger · 移动端页面原型</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="stage">
+
+  <!-- ============ 手机外壳 ============ -->
+  <div class="device" id="device">
+    <div class="notch"></div>
+
+    <div class="statusbar" id="statusbar">
+      <span id="sb-clock">9:41</span>
+      <span class="sb-right">▮▮▮ ᯤ 100%</span>
+    </div>
+
+    <!-- ---------- 1. 登录 ---------- -->
+    <section class="screen" id="screen-login" data-tabbed="0">
+      <div class="login-wrap">
+        <div class="brand">
+          <div class="logo">¥</div>
+          <h1>Nano Ledger</h1>
+          <p>记录每一笔，看懂每一月</p>
+        </div>
+        <div class="field">
+          <label>用户名</label>
+          <input id="login-user" value="nano" autocomplete="username">
+        </div>
+        <div class="field">
+          <label>密码</label>
+          <input id="login-pass" type="password" value="nano-ledger" autocomplete="current-password">
+        </div>
+        <label class="login-opt">
+          <input type="checkbox" checked> 在这台设备上保持登录 30 天
+        </label>
+        <button class="btn btn-primary" id="btn-login">登录</button>
+        <div class="login-foot">
+          数据仅保存在你自己的服务器上<br>
+          手机浏览器访问 · 可添加到主屏幕
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 2. 首页 ---------- -->
+    <section class="screen has-tabs" id="screen-home" data-tabbed="1">
+      <div class="nav">
+        <h2 id="home-greet">下午好</h2>
+        <span class="spacer"></span>
+        <div class="month-switch" data-month="home">
+          <button data-act="prev-month" aria-label="上个月">‹</button>
+          <button type="button" class="month-label" id="home-month" data-act="pick-month" aria-label="选择月份">2026年12月</button>
+          <button data-act="next-month" aria-label="下个月">›</button>
+        </div>
+      </div>
+      <div class="screen-body">
+        <div class="hero">
+          <div class="row1"><span class="dot"></span><span id="home-hero-cap">本月支出</span></div>
+          <div class="big"><small>¥</small><span id="home-expense">0.00</span></div>
+          <div class="split">
+            <div><div class="k">本月收入</div><div class="v" id="home-income">¥0.00</div></div>
+            <div><div class="k">本月结余</div><div class="v" id="home-balance">¥0.00</div></div>
+            <div><div class="k">日均支出</div><div class="v" id="home-avg">¥0.00</div></div>
+          </div>
+        </div>
+
+        <div class="today-strip">
+          <span class="k">今日支出</span><span class="v exp" id="home-today-exp">¥0.00</span>
+          <span class="bar"></span>
+          <span class="k">今日收入</span><span class="v inc" id="home-today-inc">¥0.00</span>
+          <span class="spacer" style="flex:1"></span>
+          <button class="nav-btn" data-act="go-stats" style="padding:0;min-height:auto;font-size:12px;color:var(--primary)">看统计 ›</button>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="card-title"><b>快捷记账</b><span class="spacer"></span><span class="more">按使用频率</span></div>
+          <div class="quick" id="home-quick"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><b>最近记录</b><span class="spacer"></span>
+            <button class="nav-btn" data-act="go-list" style="padding:0;min-height:auto;font-size:12.5px;color:var(--ink-3)">全部 ›</button>
+          </div>
+          <div id="home-recent"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 3. 记账 ---------- -->
+    <section class="screen" id="screen-add" data-tabbed="0">
+      <div class="add-head">
+        <button class="icon-btn" data-act="add-cancel" aria-label="取消">✕</button>
+        <span class="spacer"></span>
+        <div class="seg" id="add-type-seg">
+          <button data-type="expense" class="on">支出</button>
+          <button data-type="income">收入</button>
+        </div>
+        <span class="spacer"></span>
+        <button class="icon-btn danger" data-act="add-delete" aria-label="删除" id="add-del-btn" style="visibility:hidden">删</button>
+      </div>
+
+      <div class="amount-zone">
+        <div class="cap" id="add-cap">金额</div>
+        <div class="amount-line">
+          <span class="cur">¥</span>
+          <span class="val placeholder" id="add-amount">0.00</span>
+          <span class="caret"></span>
+        </div>
+      </div>
+
+      <div class="cat-zone">
+        <div class="cat-scroll">
+          <div class="pills" id="add-pills"></div>
+          <div class="cat-label">
+            <span>小类</span>
+            <span class="spacer"></span>
+            <span class="picked" id="add-picked">未选择</span>
+          </div>
+          <div class="grid-cats" id="add-grid"></div>
+          <div class="mini-note" id="add-hint" style="display:none"></div>
+        </div>
+      </div>
+
+      <div class="meta-zone">
+        <button class="meta-btn" data-act="pick-date"><span>🗓</span><span class="nm" id="add-date">今天 12:35</span></button>
+        <input class="meta-input" id="add-note" placeholder="备注（可选）">
+      </div>
+
+      <div class="keypad" id="keypad">
+        <button class="key" data-k="1">1</button>
+        <button class="key" data-k="2">2</button>
+        <button class="key" data-k="3">3</button>
+        <button class="key" data-k="4">4</button>
+        <button class="key" data-k="5">5</button>
+        <button class="key" data-k="6">6</button>
+        <button class="key" data-k="7">7</button>
+        <button class="key" data-k="8">8</button>
+        <button class="key" data-k="9">9</button>
+        <button class="key fn" data-k=".">.</button>
+        <button class="key" data-k="0">0</button>
+        <button class="key fn" data-k="del">⌫</button>
+      </div>
+
+      <div class="add-actions">
+        <button class="btn btn-primary" id="btn-save">保存</button>
+        <button class="btn btn-again" id="btn-save-again">保存并再记</button>
+      </div>
+    </section>
+
+    <!-- ---------- 4. 流水 ---------- -->
+    <section class="screen has-tabs" id="screen-list" data-tabbed="1">
+      <div class="nav">
+        <h2>流水</h2>
+        <span class="spacer"></span>
+        <div class="month-switch" data-month="list">
+          <button data-act="prev-month" aria-label="上个月">‹</button>
+          <button type="button" class="month-label" id="list-month" data-act="pick-month" aria-label="选择月份">2026年12月</button>
+          <button data-act="next-month" aria-label="下个月">›</button>
+        </div>
+      </div>
+      <div class="screen-body">
+        <div class="sum-bar">
+          <span class="k">支出</span><span class="v exp" id="list-exp">¥0.00</span>
+          <span class="bar"></span>
+          <span class="k">收入</span><span class="v inc" id="list-inc">¥0.00</span>
+          <span class="spacer" style="flex:1"></span>
+          <span id="list-count" style="font-size:11.5px;color:var(--ink-3)"></span>
+        </div>
+        <div class="filters" id="list-filters"></div>
+        <div class="search-line">
+          <span class="icon">🔍</span>
+          <input id="list-search" placeholder="搜索备注或商家">
+        </div>
+        <div id="list-body"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 5. 统计 ---------- -->
+    <section class="screen has-tabs" id="screen-stats" data-tabbed="1">
+      <div class="nav">
+        <h2>统计</h2>
+        <span class="spacer"></span>
+        <div class="month-switch" data-month="stats">
+          <button data-act="prev-month" aria-label="上个月">‹</button>
+          <button type="button" class="month-label" id="stats-month" data-act="pick-month" aria-label="选择月份">2026年12月</button>
+          <button data-act="next-month" aria-label="下个月">›</button>
+        </div>
+      </div>
+      <div class="screen-body">
+        <div class="stat-top">
+          <div class="seg on-exp" id="stats-type-seg" style="width:100%">
+            <button data-type="expense" class="on">支出分析</button>
+            <button data-type="income">收入分析</button>
+          </div>
+          <div class="stat-nums">
+            <div><div class="k" id="stats-k1">支出</div><div class="v exp" id="stats-exp">¥0.00</div></div>
+            <div class="divider"></div>
+            <div><div class="k">收入</div><div class="v inc" id="stats-inc">¥0.00</div></div>
+            <div class="divider"></div>
+            <div><div class="k">结余</div><div class="v" id="stats-bal">¥0.00</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><b id="stats-donut-title">支出构成</b><span class="spacer"></span><span class="more" id="stats-donut-sub">按大类</span></div>
+          <div class="donut-wrap">
+            <div class="donut" id="stats-donut"></div>
+            <div class="legend" id="stats-legend"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><b id="stats-rank-title">类别排行</b><span class="spacer"></span><span class="more">点大类可下钻</span></div>
+          <div class="rank" id="stats-rank"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><b>每日支出</b><span class="spacer"></span><span class="more" id="stats-trend-sub"></span></div>
+          <div class="trend" id="stats-trend"></div>
+          <div class="trend-axis" id="stats-trend-axis"></div>
+          <div class="trend-legend">
+            <span><i style="background:var(--primary)"></i>峰值</span>
+            <span><i style="background:#7fc3b3"></i>有记账</span>
+            <span><i style="background:#f0a04b"></i>今天</span>
+            <span style="margin-left:auto" id="stats-trend-peak"></span>
+          </div>
+          <div class="mini-note" id="stats-insight"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 6. 分类管理 ---------- -->
+    <section class="screen" id="screen-categories" data-tabbed="0">
+      <div class="nav">
+        <button class="nav-btn" data-act="back" style="font-size:18px;padding:0 6px 0 0">‹</button>
+        <h2>分类管理</h2>
+      </div>
+      <div class="screen-body">
+        <div class="seg" id="cat-type-seg" style="width:100%;margin:2px 0 12px">
+          <button data-type="expense" class="on">支出分类</button>
+          <button data-type="income">收入分类</button>
+        </div>
+        <div id="cat-body"></div>
+        <button class="big-add" data-act="add-parent">＋ 新增大类</button>
+        <div class="mini-note">
+          有流水的分类只能<b>归档</b>，历史统计不会被改写；从未用过的分类可以直接删除。
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 7. 我的 ---------- -->
+    <section class="screen has-tabs" id="screen-me" data-tabbed="1">
+      <div class="nav"><h2>我的</h2></div>
+      <div class="screen-body">
+        <div class="profile">
+          <div class="av">N</div>
+          <div>
+            <div class="nm">nano</div>
+            <div class="sub">已连续记账 6 天 · 累计 128 笔</div>
+          </div>
+        </div>
+
+        <div class="menu">
+          <button class="menu-item" data-act="go-categories">
+            <span class="mi-ico">🏷</span><span>分类管理</span>
+            <span class="spacer"></span><span class="val">14 个大类</span><span class="chev">›</span>
+          </button>
+          <button class="menu-item" data-act="soon">
+            <span class="mi-ico">🎯</span><span>月度预算</span>
+            <span class="spacer"></span><span class="val">v1.1</span><span class="chev">›</span>
+          </button>
+          <button class="menu-item" data-act="backup">
+            <span class="mi-ico">💾</span><span>数据备份</span>
+            <span class="spacer"></span><span class="val">每日自动</span><span class="chev">›</span>
+          </button>
+          <button class="menu-item" data-act="export">
+            <span class="mi-ico">📤</span><span>导出 CSV</span>
+            <span class="spacer"></span><span class="val">本月 / 全部</span><span class="chev">›</span>
+          </button>
+          <button class="menu-item" data-act="password">
+            <span class="mi-ico">🔑</span><span>修改密码</span>
+            <span class="spacer"></span><span class="chev">›</span>
+          </button>
+          <button class="menu-item" data-act="about">
+            <span class="mi-ico">ℹ️</span><span>关于 Nano Ledger</span>
+            <span class="spacer"></span><span class="val">v1.0.0</span><span class="chev">›</span>
+          </button>
+        </div>
+
+        <button class="menu-item warn" data-act="reset" style="margin-top:12px;border-radius:var(--r-lg);border:0;box-shadow:var(--shadow-card);justify-content:center">
+          重置演示数据
+        </button>
+        <button class="menu-item warn" data-act="logout" style="margin-top:10px;border-radius:var(--r-lg);border:0;box-shadow:var(--shadow-card);justify-content:center">
+          退出登录
+        </button>
+        <div class="mini-note" style="text-align:center;background:transparent">
+          数据存储在你自己的服务器上 · 不走第三方平台
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- 底部 Tab ---------- -->
+    <nav class="tabbar" id="tabbar">
+      <button class="tab on" data-tab="home">
+        <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
+        首页
+      </button>
+      <button class="tab" data-tab="list">
+        <svg viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8.5 9h7M8.5 13h7M8.5 17h4"/></svg>
+        流水
+      </button>
+      <div class="tab-fab-slot">
+        <button class="fab" data-act="add" aria-label="记一笔">＋</button>
+      </div>
+      <button class="tab" data-tab="stats">
+        <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        统计
+      </button>
+      <button class="tab" data-tab="me">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg>
+        我的
+      </button>
+    </nav>
+
+    <!-- ---------- 浮层 ---------- -->
+    <div class="overlay" id="overlay"></div>
+    <div class="sheet" id="sheet">
+      <div class="grab"></div>
+      <h3 id="sheet-title">标题</h3>
+      <div class="desc" id="sheet-desc"></div>
+      <div class="body" id="sheet-body"></div>
+    </div>
+
+    <div class="dialog" id="dialog">
+      <h3 id="dialog-title">提示</h3>
+      <p id="dialog-text"></p>
+      <div class="acts">
+        <button data-act="dialog-cancel">取消</button>
+        <button data-act="dialog-ok" class="ok" id="dialog-ok">确定</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <!-- ============ 评审侧栏 ============ -->
+  <aside class="review">
+    <h1>Nano Ledger · 页面原型</h1>
+    <div class="sub">可直接点击操作：记一笔、改分类、切月份、点图表下钻。<br>数据来自 <code>prototype/data.js</code>，字段与数据库表 1:1。</div>
+    <ul id="screen-index">
+      <li><button data-jump="login"><i>01</i>登录</button></li>
+      <li><button data-jump="home"><i>02</i>首页 · 当月概览</button></li>
+      <li><button data-jump="add"><i>03</i>记账（核心页）</button></li>
+      <li><button data-jump="list"><i>04</i>流水</button></li>
+      <li><button data-jump="stats"><i>05</i>统计</button></li>
+      <li><button data-jump="categories"><i>06</i>分类管理</button></li>
+      <li><button data-jump="me"><i>07</i>我的 / 设置</button></li>
+    </ul>
+    <div class="hint">
+      <b>看什么：</b><br>
+      · 记账页 3 步内完成一笔（金额 → 小类 → 保存）<br>
+      · 只选大类也能存，自动落到「其他 / 未细分」<br>
+      · 统计页颜色与分类绑定，换月份不变<br>
+      · 占比 &lt; 2% 的自动折叠为「其他」
+    </div>
+  </aside>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
