@@ -64,6 +64,37 @@ try:
         page.wait_for_selector('#screen-home.active')
         before = page.locator('#home-expense').inner_text()
         check('登录进入首页', True, before)
+
+        pull_metrics = page.evaluate("""() => {
+            const body = document.querySelector('#screen-home .screen-body');
+            const touchAt = (y) => new Touch({ identifier: 1, target: body, clientX: 195, clientY: y });
+            const emit = (type, touches) => body.dispatchEvent(new TouchEvent(type, {
+                bubbles: true, cancelable: true, touches, changedTouches: touches
+            }));
+            emit('touchstart', [touchAt(160)]);
+            emit('touchmove', [touchAt(292)]);
+            const indicator = document.querySelector('#pull-refresh');
+            return {
+                transform: body.style.transform,
+                text: indicator.querySelector('.pr-text').textContent,
+                visible: indicator.classList.contains('visible'),
+                opacity: indicator.style.opacity
+            };
+        }""")
+        check('下拉时显示刷新指示器', pull_metrics['visible'] and float(pull_metrics['opacity']) > .8, pull_metrics)
+        check('下拉时页面内容跟手移动', pull_metrics['transform'].startswith('translateY('), pull_metrics['transform'])
+        check('下拉达到阈值提示松开刷新', pull_metrics['text'] == '松开刷新', pull_metrics['text'])
+        page.evaluate("""() => {
+            const body = document.querySelector('#screen-home .screen-body');
+            body.dispatchEvent(new TouchEvent('touchend', {
+                bubbles: true, cancelable: true, touches: [], changedTouches: []
+            }));
+        }""")
+        page.wait_for_selector('#pull-refresh.done', timeout=3000)
+        check('下拉刷新完成反馈', page.locator('#pull-refresh .pr-text').inner_text() == '已刷新', page.locator('#pull-refresh .pr-text').inner_text())
+        page.wait_for_function("!document.querySelector('#pull-refresh').classList.contains('visible')", timeout=3000)
+        check('刷新指示器自动收起', True)
+
         page.click('#home-month')
         page.wait_for_selector('.month-grid')
         check('月份弹窗显示 12 个月', page.locator('.month-cell').count() == 12, page.locator('.month-cell').count())

@@ -218,6 +218,7 @@
     $$('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === TAB_OF[name]));
     $$('#screen-index button').forEach((b) => b.classList.toggle('on', b.dataset.jump === name));
     closeFloat();
+    cancelPull(true);
 
     if (name === 'home') renderHome();
     if (name === 'list') renderList();
@@ -1075,6 +1076,164 @@
     if (state.screen === 'stats') renderStats();
   }
 
+  /* ---------------- 下拉刷新 ---------------- */
+  const PULL_START = 8;
+  const PULL_THRESHOLD = 72;
+  const PULL_HOLD = 70;
+  const PULL_MAX = 112;
+  const pull = {
+    body: null,
+    startX: 0,
+    startY: 0,
+    candidate: false,
+    active: false,
+    refreshing: false,
+    distance: 0,
+    job: 0,
+    hideTimer: 0
+  };
+
+  async function pullRefreshData() {
+    await new Promise((resolve) => setTimeout(resolve, 520));
+    refreshMonthViews();
+    if (state.screen === 'categories') renderCategories();
+  }
+
+  function pullEl() { return $('#pull-refresh'); }
+  function pullBodyOffset(body, distance, animated) {
+    body.style.transition = animated ? 'transform .24s cubic-bezier(.2, .9, .28, 1)' : 'none';
+    body.style.transform = distance > 0 ? `translateY(${distance}px)` : '';
+  }
+  function pullIndicator(distance, mode) {
+    const el = pullEl();
+    clearTimeout(pull.hideTimer);
+    el.classList.add('visible');
+    el.classList.toggle('loading', mode === 'loading');
+    el.classList.toggle('done', mode === 'done');
+    el.classList.toggle('error', mode === 'error');
+    el.setAttribute('aria-hidden', 'false');
+    el.style.setProperty('--pr-angle', `${Math.round(distance * 5)}deg`);
+    $('.pr-check', el).textContent = mode === 'error' ? '!' : '✓';
+    $('.pr-text', el).textContent = mode === 'loading' ? '正在刷新…'
+      : mode === 'done' ? '已刷新'
+      : mode === 'error' ? '刷新失败'
+      : distance >= PULL_THRESHOLD ? '松开刷新' : '下拉刷新';
+
+    if (mode === 'pull') {
+      const progress = Math.min(distance / PULL_THRESHOLD, 1);
+      el.style.opacity = String(Math.min(1, .35 + distance / 42));
+      el.style.transform = `translate(-50%, ${Math.min(distance - 34, 30)}px) scale(${.76 + progress * .24})`;
+    } else {
+      el.style.opacity = '1';
+      el.style.transform = 'translate(-50%, 0) scale(1)';
+    }
+  }
+  function hidePullIndicator(instant) {
+    const el = pullEl();
+    clearTimeout(pull.hideTimer);
+    el.style.opacity = '0';
+    el.style.transform = 'translate(-50%, -22px) scale(.72)';
+    el.setAttribute('aria-hidden', 'true');
+    const clear = () => {
+      el.classList.remove('visible', 'loading', 'done', 'error');
+      el.style.removeProperty('--pr-angle');
+    };
+    if (instant) clear();
+    else pull.hideTimer = setTimeout(clear, 220);
+  }
+  function cancelPull(instant) {
+    pull.job++;
+    pull.candidate = false;
+    pull.active = false;
+    pull.refreshing = false;
+    pull.distance = 0;
+    if (pull.body) pullBodyOffset(pull.body, 0, !instant);
+    pull.body = null;
+    hidePullIndicator(instant);
+  }
+  function finishPull(job, ok) {
+    if (job !== pull.job) return;
+    pullIndicator(PULL_HOLD, ok ? 'done' : 'error');
+    setTimeout(() => {
+      if (job !== pull.job) return;
+      pull.refreshing = false;
+      pull.distance = 0;
+      if (pull.body) pullBodyOffset(pull.body, 0, true);
+      pull.body = null;
+      hidePullIndicator(false);
+    }, ok ? 560 : 760);
+  }
+  async function runPullRefresh(body) {
+    const job = ++pull.job;
+    pull.refreshing = true;
+    pull.active = false;
+    pull.candidate = false;
+    pull.distance = PULL_HOLD;
+    pull.body = body;
+    pullBodyOffset(body, PULL_HOLD, true);
+    pullIndicator(PULL_HOLD, 'loading');
+    try {
+      await pullRefreshData();
+      finishPull(job, true);
+    } catch (e) {
+      if (String(e.message || '').indexOf('登录已过期') === -1) toast(e.message || '刷新失败');
+      finishPull(job, false);
+    }
+  }
+  function initPullRefresh() {
+    $$('.screen-body').forEach((body) => {
+      body.addEventListener('touchstart', (e) => {
+        if (pull.refreshing || e.touches.length !== 1 || body.scrollTop > 0 || !body.closest('.screen').classList.contains('active')) return;
+        pull.body = body;
+        pull.startX = e.touches[0].clientX;
+        pull.startY = e.touches[0].clientY;
+        pull.candidate = true;
+        pull.active = false;
+        pull.distance = 0;
+      }, { passive: true });
+
+      body.addEventListener('touchmove', (e) => {
+        if (!pull.candidate || pull.body !== body || pull.refreshing || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - pull.startX;
+        const dy = e.touches[0].clientY - pull.startY;
+        if (dy > 0 && Math.abs(dx) > dy) {
+          pull.candidate = false;
+          return;
+        }
+        if (body.scrollTop > 0 || dy <= 0) {
+          if (!pull.active) pull.candidate = false;
+          return;
+        }
+        if (dy < PULL_START && !pull.active) return;
+        e.preventDefault();
+        pull.active = true;
+        pull.distance = Math.min(PULL_MAX, dy * .58);
+        pullBodyOffset(body, pull.distance, false);
+        pullIndicator(pull.distance, 'pull');
+      }, { passive: false });
+
+      const release = () => {
+        if (!pull.candidate || pull.body !== body || pull.refreshing) return;
+        const distance = pull.distance;
+        pull.candidate = false;
+        pull.active = false;
+        if (pull.active || distance > 0) {
+          if (distance >= PULL_THRESHOLD) runPullRefresh(body);
+          else {
+            pull.distance = 0;
+            pullBodyOffset(body, 0, true);
+            hidePullIndicator(false);
+            pull.body = null;
+          }
+        }
+      };
+      body.addEventListener('touchend', release, { passive: true });
+      body.addEventListener('touchcancel', () => {
+        if (!pull.refreshing && pull.body === body) cancelPull(false);
+      }, { passive: true });
+    });
+  }
+
   /* ---------------- 各类底部选择器 ---------------- */
   function openAddParentSheet() {
     const type = state.add ? state.add.type : state.catType;
@@ -1467,6 +1626,8 @@
     if (h < 18) return '下午好';
     return '晚上好';
   })();
+
+  initPullRefresh();
 
   /* ---------------- 启动 ---------------- */
   if (!load()) {
