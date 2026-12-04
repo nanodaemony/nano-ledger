@@ -1669,14 +1669,7 @@
     } catch (e) { toast(e.message || '登录失败'); }
   });
 
-  $('#home-greet').textContent = (function () {
-    const h = new Date().getHours();
-    if (h < 6) return '夜深了';
-    if (h < 11) return '早上好';
-    if (h < 14) return '中午好';
-    if (h < 18) return '下午好';
-    return '晚上好';
-  })();
+  $('#home-greet').textContent = '老六渝猪猪';
 
   initPullRefresh();
 
