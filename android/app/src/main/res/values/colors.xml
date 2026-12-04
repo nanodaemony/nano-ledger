@@ -2,4 +2,5 @@
 <resources>
     <color name="ledger_green">#0E7C66</color>
     <color name="ledger_background">#F6F7F9</color>
+    <color name="ic_launcher_background">#F3F2EF</color>
 </resources>
