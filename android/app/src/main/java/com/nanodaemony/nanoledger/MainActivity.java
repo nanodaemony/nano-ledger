@@ -68,6 +68,7 @@ public class MainActivity extends ComponentActivity {
         settings.setAllowContentAccess(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
         settings.setTextZoom(TEXT_ZOOM_PERCENT);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
 
         CookieManager cookieManager = CookieManager.getInstance();
