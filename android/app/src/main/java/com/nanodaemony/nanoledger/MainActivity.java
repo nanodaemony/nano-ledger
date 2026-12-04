@@ -21,6 +21,8 @@ import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 
 public class MainActivity extends ComponentActivity {
+    private static final int TEXT_ZOOM_PERCENT = 112;
+
     private WebView webView;
 
     @Override
@@ -65,6 +67,7 @@ public class MainActivity extends ComponentActivity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMediaPlaybackRequiresUserGesture(true);
+        settings.setTextZoom(TEXT_ZOOM_PERCENT);
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
 
         CookieManager cookieManager = CookieManager.getInstance();

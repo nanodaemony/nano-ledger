@@ -10,6 +10,7 @@ Nano Ledger 的 Android 客户端是一个轻量原生 WebView 容器，直接�
 - 最低 Android 版本：Android 7.0（API 24）
 - 目标 SDK：Android API 37
 - 登录状态：由 WebView Cookie 保存，应用内无需单独实现登录态
+- 文本缩放：112%（只放大文字，不改变页面布局）
 
 ## 环境要求
 
