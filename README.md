@@ -35,6 +35,18 @@ npm start
 npm run dev
 ```
 
+## Android 客户端
+
+`android/` 是原生 WebView 容器，直接加载线上 Web 应用，页面和交互与浏览器一致。
+
+```bash
+cd android
+./gradlew assembleDebug
+./gradlew assembleRelease
+```
+
+构建、安装、服务器地址覆盖和发版检查见：[docs/ANDROID.md](docs/ANDROID.md)。
+
 ## 环境变量
 
 | 变量 | 默认值 | 说明 |
@@ -125,6 +137,7 @@ db/migrations/       SQLite 表结构迁移
 db/seed/             默认用户、预置分类、可选演示数据
 docs/                PRD 配套设计与部署文档
 prototype/           设计阶段可点击原型与自测
+android/             Android WebView 客户端
 scripts/             密码、设计校验、API/E2E 测试
 ```
 

@@ -10,6 +10,9 @@
     "validate": "node scripts/validate-design.mjs && node --check server/app.mjs && node --check public/app.js",
     "test:api": "node scripts/test-api.mjs",
     "test:e2e": "python3 scripts/test-e2e.py",
+    "android:debug": "cd android && ./gradlew assembleDebug",
+    "android:release": "cd android && ./gradlew assembleRelease",
+    "android:install": "cd android && ./gradlew installRelease",
     "set-password": "node scripts/set-password.mjs"
   }
 }

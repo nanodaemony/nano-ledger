@@ -1,0 +1,45 @@
+plugins {
+    id 'com.android.application'
+}
+
+dependencies {
+    implementation 'androidx.activity:activity:1.9.0'
+}
+
+def serverUrl = (project.findProperty('nanoLedgerServerUrl')
+        ?: System.getenv('NANO_LEDGER_SERVER_URL')
+        ?: 'http://8.137.39.155:8386') as String
+
+android {
+    namespace 'com.nanodaemony.nanoledger'
+    compileSdk 37
+
+    defaultConfig {
+        applicationId 'com.nanodaemony.nanoledger'
+        minSdk 24
+        targetSdk 37
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField 'String', 'SERVER_URL', "\"${serverUrl}\""
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+            versionNameSuffix '-debug'
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
