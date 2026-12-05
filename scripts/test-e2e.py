@@ -131,11 +131,19 @@ try:
         page.fill('#add-note', '奶茶')
         page.wait_for_timeout(150)
         check('备注关键词自动匹配小类', '食品餐饮 / 奶茶' in page.locator('#add-picked').inner_text(), page.locator('#add-picked').inner_text())
+        check('底部只有保存一个按钮', page.locator('#btn-save-again').count() == 0 and page.locator('#btn-save').is_visible(),
+              page.locator('#btn-save-again').count())
         page.fill('#add-note', 'E2E 测试')
         for key in ['1', '2', '.', '3', '4']:
             page.click(f'[data-k="{key}"]')
         page.fill('#add-note', 'E2E 测试')
         page.click('#btn-save')
+        page.wait_for_timeout(500)
+        check('保存后停留在记账页可继续记', page.locator('#screen-add.active').count() == 1,
+              page.locator('.screen.active').get_attribute('id') if page.locator('.screen.active').count() else 'none')
+        check('保存后金额已清空', page.locator('#add-amount').inner_text().strip() == '0.00',
+              page.locator('#add-amount').inner_text())
+        page.click('[data-act="add-cancel"]')
         page.wait_for_selector('#screen-home.active')
         page.wait_for_timeout(800)
         after = page.locator('#home-expense').inner_text()

@@ -758,7 +758,6 @@
     $('#add-type-seg').className = 'seg ' + (a.type === 'expense' ? 'on-exp' : 'on-inc');
     $('#add-del-btn').style.visibility = a.id ? 'visible' : 'hidden';
     $('#add-cap').textContent = a.type === 'expense' ? '支出金额' : '收入金额';
-    $('#btn-save-again').style.display = a.id ? 'none' : '';
 
     const val = $('#add-amount');
     val.textContent = a.amount || '0.00';
@@ -822,7 +821,7 @@
     renderAdd();
   }
 
-  function saveTransaction(again) {
+  function saveTransaction() {
     const a = state.add;
     if (!(Number(a.amount) > 0)) { toast('请输入大于 0 的金额'); return; }
     if (!a.parentId) { toast('请选择一个分类'); return; }
@@ -859,7 +858,7 @@
     state.month = a.date.slice(0, 7);
     toast(target ? '已更新' : '已记录');
 
-    if (again && !target) {
+    if (!target) {
       const keep = { type: a.type, parentId: a.parentId, categoryId: a.categoryId, date: a.date, time: a.time, payment: a.payment };
       state.add = Object.assign(newAddState(keep.type), { parentId: keep.parentId, categoryId: keep.categoryId, date: keep.date, time: keep.time, amount: '' });
       renderAdd();
@@ -1620,8 +1619,7 @@
     const k = e.target.closest('[data-k]');
     if (k) keypadInput(k.dataset.k);
   });
-  $('#btn-save').addEventListener('click', () => saveTransaction(false));
-  $('#btn-save-again').addEventListener('click', () => saveTransaction(true));
+  $('#btn-save').addEventListener('click', saveTransaction);
   $('#add-note').addEventListener('input', (e) => {
     state.add.note = e.target.value;
     if (autoPickCategoryFromNote()) renderAdd();

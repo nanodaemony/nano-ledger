@@ -852,16 +852,7 @@ html, body {
   padding: 8px 12px max(14px, env(safe-area-inset-bottom));
   background: #f3f4f7;
 }
-.add-actions .btn { height: 48px; min-height: 48px; }
-.add-actions .btn-primary { flex: 1.6; }
-.add-actions .btn-again {
-  flex: 1;
-  background: #fff;
-  color: var(--primary-ink);
-  border: 1px solid #d6e5e0;
-  font-size: 14px;
-  padding: 0 8px;
-}
+.add-actions .btn { height: 48px; min-height: 48px; flex: 1; }
 
 /* ---------------- 统计页 ---------------- */
 .stat-top {
